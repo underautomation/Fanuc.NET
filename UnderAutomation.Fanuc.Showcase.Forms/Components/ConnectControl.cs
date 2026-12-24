@@ -25,8 +25,11 @@ public partial class ConnectControl : UserControl, IUserControl
         txtTelnetKclPassword.Text = parameters.Telnet.TelnetKclPassword;
 
         chkFtp.Checked = parameters.Ftp.Enable;
+        chkSftp.Checked = parameters.Ftp.UseSftp;
         txtFtpUser.Text = parameters.Ftp.FtpUser;
         txtFtpPassword.Text = parameters.Ftp.FtpPassword;
+        txtSftpHostKeyFingerprint.Text = parameters.Ftp.SftpHostKeyFingerprint;
+        txtSftpHostKeyFingerprint.Enabled = chkSftp.Checked;
 
         chkSnpx.Checked = parameters.Snpx.Enable;
 
@@ -68,6 +71,11 @@ public partial class ConnectControl : UserControl, IUserControl
         lblConnected.Text = connected ? "Connected" : "Disconnected";
         lblConnected.ForeColor = connected ? Color.Green : Color.Red;
 
+        // Only an SFTP connection has a host key: the field stays empty with FTP
+        var hostKey = _robot.Ftp.Connected && _robot.Ftp.IsSftp ? _robot.Ftp.HostKeyFingerprint ?? "" : "";
+        if (txtHostKeyFingerprint.Text != hostKey) txtHostKeyFingerprint.Text = hostKey;
+        btnCopyHostKey.Enabled = hostKey != "";
+        btnUseHostKey.Enabled = hostKey != "" && hostKey != txtSftpHostKeyFingerprint.Text.Trim();
     }
     #endregion
 
@@ -93,6 +101,14 @@ public partial class ConnectControl : UserControl, IUserControl
         parameters.Ftp.Enable = chkFtp.Checked;
         parameters.Ftp.FtpUser = txtFtpUser.Text;
         parameters.Ftp.FtpPassword = txtFtpPassword.Text;
+
+        // robot.Ftp is the same client for FTP and SFTP: only this flag changes.
+        // With SFTP, the user and the password are a user account of the controller.
+        parameters.Ftp.UseSftp = chkSftp.Checked;
+
+        // Optional. Without a fingerprint, any host key is accepted.
+        var expectedHostKey = txtSftpHostKeyFingerprint.Text.Trim();
+        parameters.Ftp.SftpHostKeyFingerprint = expectedHostKey == "" ? null : expectedHostKey;
 
         parameters.Snpx.Enable = chkSnpx.Checked;
 
@@ -131,6 +147,32 @@ public partial class ConnectControl : UserControl, IUserControl
     {
         // Disconnect all services
         _robot.Disconnect();
+    }
+
+    private void chkSftp_CheckedChanged(object sender, EventArgs e)
+    {
+        // The expected host key only applies to SFTP
+        txtSftpHostKeyFingerprint.Enabled = chkSftp.Checked;
+    }
+
+    private void btnCopyHostKey_Click(object sender, EventArgs e)
+    {
+        if (txtHostKeyFingerprint.Text != "") Clipboard.SetText(txtHostKeyFingerprint.Text);
+    }
+
+    // Pin the host key of the connected controller: the next connections are refused if the controller presents another key
+    private void btnUseHostKey_Click(object sender, EventArgs e)
+    {
+        if (txtHostKeyFingerprint.Text == "") return;
+
+        txtSftpHostKeyFingerprint.Text = txtHostKeyFingerprint.Text;
+
+        // Store it now, so that it is not lost if the application is closed before the next connection
+        if (Config.Current.ConnectParameters != null)
+        {
+            Config.Current.ConnectParameters.Ftp.SftpHostKeyFingerprint = txtHostKeyFingerprint.Text;
+            Config.Save();
+        }
     }
 
     private void lnkConfigureTelnet_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)

@@ -16,13 +16,17 @@ public partial class FileHandlingControl : UserControl, IUserControl
     }
 
     #region IUserControl
-    public string Title => "File handling (FTP)";
+    public string Title => "File handling (FTP / SFTP)";
 
     public bool FeatureEnabled => _robot.Ftp.Connected;
 
     public void PeriodicUpdate()
     {
         this.Enabled = FeatureEnabled;
+
+        // This page makes the same robot.Ftp calls with FTP and SFTP: show which one the connection uses
+        var transport = !FeatureEnabled ? "Not connected" : _robot.Ftp.IsSftp ? "Connected with SFTP" : "Connected with FTP";
+        if (lblTransport.Text != transport) lblTransport.Text = transport;
     }
 
 

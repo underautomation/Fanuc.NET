@@ -61,7 +61,7 @@ namespace UnderAutomation.Fanuc.Showcase.Forms.Components
             // tsProtocol
             // 
             tsProtocol.DropDownStyle = ComboBoxStyle.DropDownList;
-            tsProtocol.Items.AddRange(new object[] { "Use CGTP", "Use FTP" });
+            tsProtocol.Items.AddRange(new object[] { "Use CGTP", "Use FTP / SFTP" });
             tsProtocol.Name = "tsProtocol";
             tsProtocol.Size = new Size(121, 25);
             tsProtocol.SelectedIndexChanged += tsProtocol_SelectedIndexChanged;
