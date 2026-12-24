@@ -520,7 +520,7 @@ partial class ConnectControl
         txtHostKeyFingerprint.Margin = new Padding(0);
         txtHostKeyFingerprint.Name = "txtHostKeyFingerprint";
         txtHostKeyFingerprint.ReadOnly = true;
-        txtHostKeyFingerprint.Size = new Size(420, 23);
+        txtHostKeyFingerprint.Size = new Size(400, 23);
         txtHostKeyFingerprint.TabIndex = 0;
         txtHostKeyFingerprint.TabStop = false;
         sftpTooltip.SetToolTip(txtHostKeyFingerprint, "Fingerprint of the host key presented by the connected controller.\r\nEmpty when the connection uses FTP.");
@@ -528,7 +528,7 @@ partial class ConnectControl
         // btnCopyHostKey
         // 
         btnCopyHostKey.Enabled = false;
-        btnCopyHostKey.Location = new Point(426, 0);
+        btnCopyHostKey.Location = new Point(406, 0);
         btnCopyHostKey.Margin = new Padding(0);
         btnCopyHostKey.Name = "btnCopyHostKey";
         btnCopyHostKey.Size = new Size(60, 23);
@@ -541,10 +541,10 @@ partial class ConnectControl
         // btnUseHostKey
         // 
         btnUseHostKey.Enabled = false;
-        btnUseHostKey.Location = new Point(490, 0);
+        btnUseHostKey.Location = new Point(470, 0);
         btnUseHostKey.Margin = new Padding(0);
         btnUseHostKey.Name = "btnUseHostKey";
-        btnUseHostKey.Size = new Size(97, 23);
+        btnUseHostKey.Size = new Size(117, 23);
         btnUseHostKey.TabIndex = 2;
         btnUseHostKey.Text = "Set as expected";
         sftpTooltip.SetToolTip(btnUseHostKey, "Use this fingerprint as the expected host key of the next connections");

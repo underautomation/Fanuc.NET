@@ -227,8 +227,9 @@ of a program ("Operation password protected"). A program that is selected or run
 
 FTP sends the password and the files in clear text. On an R-50iA with the option "SFTP Server" (S612),
 set `parameters.Ftp.UseSftp` to true to connect with SFTP, which encrypts both. The client then uses
-port 22 instead of 21. The methods of `robot.Ftp`, the paths and the results stay the same. `FtpUser` and
-`FtpPassword` are a user account of the controller: SFTP has no anonymous login.
+TCP port 22 instead of 21. The methods of `robot.Ftp` and their results stay the same, and the paths are
+written in the same way (`md:/MyPrg.tp`). `FtpUser` and `FtpPassword` are a user account of the
+controller: SFTP has no anonymous login, and an empty user throws an `ArgumentException`.
 
 ```csharp
 using System;
@@ -259,9 +260,16 @@ robot.Disconnect();
 
 Without `SftpHostKeyFingerprint`, the link is encrypted but any host key is accepted: the PC does not
 check which controller answers. To check it, read `robot.Ftp.HostKeyFingerprint` after a first
-connection (SHA-256 fingerprint in the OpenSSH form, `SHA256:` followed by base64), store it, and set it
-in `SftpHostKeyFingerprint` for the next connections. With SFTP, `FtpException.ReplyCode` is 0 and
-`ReplyMessage` holds the message of the controller.
+connection (SHA-256 fingerprint in the form that OpenSSH prints, `SHA256:` followed by 43 base64
+characters), store it, and set it in `SftpHostKeyFingerprint` for the next connections: `Connect` then
+throws a `ConnectException` when the controller shows another key.
+
+With SFTP, `FtpException.ReplyCode` is always 0 and `ReplyMessage` holds the text of the controller. A
+path that starts with `/` is sent to the SFTP server as it is. The standalone client has
+`FtpClient.ConnectSftp(ip, user, password)`, with an optional port (22 by default).
+
+This version was tested against a standard SSH server (OpenSSH). It is not yet validated on a real
+R-50iA: the layout of the folders of its SFTP server and the text of its error messages can differ.
 
 ### CGTP (web server of the controller)
 
@@ -574,7 +582,7 @@ the [license page](https://underautomation.com/fanuc/documentation/license) of t
 
 - **Operating systems:** Windows, Linux, macOS.
 - **No native dependency.** The .NET Standard targets depend on the NuGet package `System.Text.Encoding.CodePages`.
-- **Controllers:** R-J3iB, R-30iA, R-30iB, R-30iB Plus, R-50iA (A-Cabinet, B-Cabinet, C-Cabinet, Mate and Compact DC), and ROBOGUIDE.
+- **Controllers:** R-J3iB, R-30iA, R-30iB, R-30iB Plus, R-50iA, and ROBOGUIDE.
 
 ## License
 
