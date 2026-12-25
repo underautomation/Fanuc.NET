@@ -34,8 +34,8 @@ the kinematics and plans trajectories offline.
 | Forward and inverse kinematics, 80+ arm models | offline | none |
 | Motion planner: J, L, C motions, FINE, CNT, CR, splines, shapes, jerk limits | offline | none |
 
-Most features work with the standard protocols of every Fanuc controller. RMI, Stream Motion, SNPX and
-SFTP need their option on the controller.
+Most features work with the standard protocols of every Fanuc controller. RMI, Stream Motion and SFTP need
+an option on the controller, and SNPX on FANUC America controllers: see the table.
 
 ## Example application
 
@@ -229,7 +229,8 @@ FTP sends the password and the files in clear text. On an R-50iA with the option
 set `parameters.Ftp.UseSftp` to true to connect with SFTP, which encrypts both. The client then uses
 TCP port 22 instead of 21. The methods of `robot.Ftp` and their results stay the same, and the paths are
 written in the same way (`md:/MyPrg.tp`). `FtpUser` and `FtpPassword` are a user account of the
-controller: SFTP has no anonymous login, and an empty user throws an `ArgumentException`.
+controller: SFTP has no anonymous login, and an empty user throws an `ArgumentException`. The SDK logs
+in with this name and this password: login with a key is not supported.
 
 ```csharp
 using System;
@@ -262,14 +263,21 @@ Without `SftpHostKeyFingerprint`, the link is encrypted but any host key is acce
 check which controller answers. To check it, read `robot.Ftp.HostKeyFingerprint` after a first
 connection (SHA-256 fingerprint in the form that OpenSSH prints, `SHA256:` followed by 43 base64
 characters), store it, and set it in `SftpHostKeyFingerprint` for the next connections: `Connect` then
-throws a `ConnectException` when the controller shows another key.
+throws a `ConnectException` when the controller shows another key. Only null or an empty string accepts
+any key: a value made of spaces only throws an `ArgumentException`.
 
 With SFTP, `FtpException.ReplyCode` is always 0 and `ReplyMessage` holds the text of the controller. A
 path that starts with `/` is sent to the SFTP server as it is. The standalone client has
-`FtpClient.ConnectSftp(ip, user, password)`, with an optional port (22 by default).
+`FtpClient.ConnectSftp(ip, user, password)`, with an optional port (22 by default). `FtpTimeoutMs` is
+the timeout of the connection and of each operation: with 0 or a negative value, the connection keeps a
+timeout of 30 seconds and the operations have no timeout.
 
 This version was tested against a standard SSH server (OpenSSH). It is not yet validated on a real
-R-50iA: the layout of the folders of its SFTP server and the text of its error messages can differ.
+R-50iA, nor with ROBOGUIDE. Two things can differ on the controller: the folders of its SFTP server,
+which the SDK uses to translate a path such as `md:/MyPrg.tp`, and the directory of the user at login.
+The methods that read and decode a file of the controller (`GetSafetyStatus`, `GetAllErrorsList`,
+`KnownVariableFiles`...) read it in the login directory: they work when this directory is the device
+MD:. The text of the error messages of the controller can also differ.
 
 ### CGTP (web server of the controller)
 
