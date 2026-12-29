@@ -42,6 +42,7 @@
         btnDelete = new ToolStripButton();
         btnUpload = new ToolStripButton();
         btnNewFolder = new ToolStripButton();
+        lblTransport = new ToolStripLabel();
         gridFile = new PropertyGrid();
         dlgOpen = new OpenFileDialog();
         dlgSave = new SaveFileDialog();
@@ -139,7 +140,7 @@
         // 
         // tsFolder
         // 
-        tsFolder.Items.AddRange(new ToolStripItem[] { btnRefresh, btnDownload, btnDelete, btnUpload, btnNewFolder });
+        tsFolder.Items.AddRange(new ToolStripItem[] { btnRefresh, btnDownload, btnDelete, btnUpload, btnNewFolder, lblTransport });
         tsFolder.Location = new Point(0, 0);
         tsFolder.Name = "tsFolder";
         tsFolder.Size = new Size(719, 25);
@@ -190,6 +191,14 @@
         btnNewFolder.Size = new Size(85, 22);
         btnNewFolder.Text = "New folder";
         btnNewFolder.Click += btnNewFolder_Click;
+        // 
+        // lblTransport
+        // 
+        lblTransport.Alignment = ToolStripItemAlignment.Right;
+        lblTransport.Name = "lblTransport";
+        lblTransport.Size = new Size(86, 22);
+        lblTransport.Text = "Not connected";
+        lblTransport.ToolTipText = "Protocol of the connection: FTP, or SFTP when \"Use SFTP\" is checked in the Connection page";
         // 
         // gridFile
         // 
@@ -259,5 +268,6 @@
     internal System.Windows.Forms.SaveFileDialog dlgSave;
     internal System.Windows.Forms.ImageList lstFolderImageList;
     internal System.Windows.Forms.ToolStripButton btnNewFolder;
+    internal System.Windows.Forms.ToolStripLabel lblTransport;
     private FolderBrowserDialog dlgFolder;
 }

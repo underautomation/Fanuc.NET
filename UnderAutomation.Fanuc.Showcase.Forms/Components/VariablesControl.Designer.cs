@@ -53,7 +53,7 @@
         // tsProtocol
         // 
         tsProtocol.DropDownStyle = ComboBoxStyle.DropDownList;
-        tsProtocol.Items.AddRange(new object[] { "Use CGTP", "Use FTP" });
+        tsProtocol.Items.AddRange(new object[] { "Use CGTP", "Use FTP / SFTP" });
         tsProtocol.Name = "tsProtocol";
         tsProtocol.Size = new Size(121, 23);
         tsProtocol.SelectedIndexChanged += tsProtocol_SelectedIndexChanged;

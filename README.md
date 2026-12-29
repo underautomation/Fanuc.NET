@@ -9,8 +9,8 @@
 [![License](https://img.shields.io/badge/license-commercial-blue)](https://underautomation.com/fanuc/eula)
 
 **UnderAutomation.Fanuc** is a fully managed .NET SDK that communicates with Fanuc robot controllers
-(R-J3iB, R-30iA, R-30iB, R-50iA) and with **ROBOGUIDE**. Nothing is installed on the robot. No PCDK and no
-Robot Interface are needed on the PC.
+(R-J3iB, R-30iA, R-30iB, R-30iB Plus, R-50iA) and with **ROBOGUIDE**. Nothing is installed on the robot.
+No PCDK and no Robot Interface are needed on the PC.
 
 Use it to read and write variables, registers and I/O, run and stop programs, read and reset alarms,
 transfer files, read the state of the robot and move it, from a normal .NET application. It also computes
@@ -26,7 +26,7 @@ the kinematics and plans trajectories offline.
 | Feature | Protocol | Controller option |
 | --- | --- | --- |
 | Run, pause, hold, abort programs, read and write variables, set and simulate ports | Telnet KCL | none |
-| Upload and download files, read variable files, registers, I/O, alarms, safety status, diagnostics | FTP | none |
+| Upload and download files, read variable files, registers, I/O, alarms, safety status, diagnostics | FTP, or SFTP on the R-50iA | none for FTP, S612 "SFTP Server" for SFTP |
 | Fast read and write of registers, I/O, flags, system variables, current position, alarms | SNPX | R553 "HMI Device SNPX" on FANUC America controllers (R650 FRA), none on FANUC Ltd. controllers (R651 FRL) |
 | Programs, source lines, variables, registers, I/O, comments, kinematics on the controller | CGTP (web server of the controller) | none |
 | Motion instructions sent from the PC, with a status per instruction | RMI | R912 |
@@ -34,8 +34,8 @@ the kinematics and plans trajectories offline.
 | Forward and inverse kinematics, 80+ arm models | offline | none |
 | Motion planner: J, L, C motions, FINE, CNT, CR, splines, shapes, jerk limits | offline | none |
 
-Most features work with the standard protocols of every Fanuc controller. The SDK uses the RMI, Stream
-Motion and SNPX options when the controller has them.
+Most features work with the standard protocols of every Fanuc controller. RMI, Stream Motion and SFTP need
+an option on the controller, and SNPX on FANUC America controllers: see the table.
 
 ## Example application
 
@@ -180,10 +180,10 @@ Position position = robot.Snpx.CurrentPosition.ReadWorldPosition();
 robot.Snpx.CurrentPosition.ReadUserFramePosition(1);
 ```
 
-### FTP
+### FTP and SFTP
 
 FTP gives access to the files of the controller, and reads and decodes the variable files and the
-diagnostic files.
+diagnostic files. On an R-50iA, the same client can use SFTP instead, see below.
 
 ```csharp
 // Files
@@ -224,6 +224,60 @@ controller. Without an FTP user, the controller logs in at the OPERATOR level an
 of a program ("Operation password protected"). A program that is selected or runs cannot be replaced
 (`FtpException.ProgramInUse`): select another program on the teach pendant, or with
 `robot.Cgtp.SelectProgram(...)` (firmware V9.10 and later).
+
+FTP sends the password and the files in clear text. On an R-50iA with the option "SFTP Server" (S612),
+set `parameters.Ftp.UseSftp` to true to connect with SFTP, which encrypts both. The client then uses
+TCP port 22 instead of 21. The methods of `robot.Ftp` and their results stay the same, and the paths are
+written in the same way (`md:/MyPrg.tp`). `FtpUser` and `FtpPassword` are a user account of the
+controller: SFTP has no anonymous login, and an empty user throws an `ArgumentException`. The SDK logs
+in with this name and this password: login with a key is not supported.
+
+```csharp
+using System;
+using UnderAutomation.Fanuc;
+using UnderAutomation.Fanuc.Common.Files.Diagnosis;
+
+var robot = new FanucRobot();
+
+var parameters = new ConnectionParameters("192.168.0.1");
+parameters.Ftp.Enable = true;
+parameters.Ftp.UseSftp = true;
+parameters.Ftp.FtpUser = "user";
+parameters.Ftp.FtpPassword = "password";
+
+// Optional: refuse the connection when the controller shows another host key
+// parameters.Ftp.SftpHostKeyFingerprint = "SHA256:...";
+
+robot.Connect(parameters);
+
+Console.WriteLine($"SFTP: {robot.Ftp.IsSftp}");
+Console.WriteLine($"Host key: {robot.Ftp.HostKeyFingerprint}");
+
+SafetyStatus safetyStatus = robot.Ftp.GetSafetyStatus();
+Console.WriteLine($"Emergency stop: {safetyStatus.ExternalEStop}");
+
+robot.Disconnect();
+```
+
+Without `SftpHostKeyFingerprint`, the link is encrypted but any host key is accepted: the PC does not
+check which controller answers. To check it, read `robot.Ftp.HostKeyFingerprint` after a first
+connection (SHA-256 fingerprint in the form that OpenSSH prints, `SHA256:` followed by 43 base64
+characters), store it, and set it in `SftpHostKeyFingerprint` for the next connections: `Connect` then
+throws a `ConnectException` when the controller shows another key. Only null or an empty string accepts
+any key: a value made of spaces only throws an `ArgumentException`.
+
+With SFTP, `FtpException.ReplyCode` is always 0 and `ReplyMessage` holds the text of the controller. A
+path that starts with `/` is sent to the SFTP server as it is. The standalone client has
+`FtpClient.ConnectSftp(ip, user, password)`, with an optional port (22 by default). `FtpTimeoutMs` is
+the timeout of the connection and of each operation: with 0 or a negative value, the connection keeps a
+timeout of 30 seconds and the operations have no timeout.
+
+This version was tested against a standard SSH server (OpenSSH). It is not yet validated on a real
+R-50iA, nor with ROBOGUIDE. Two things can differ on the controller: the folders of its SFTP server,
+which the SDK uses to translate a path such as `md:/MyPrg.tp`, and the directory of the user at login.
+The methods that read and decode a file of the controller (`GetSafetyStatus`, `GetAllErrorsList`,
+`KnownVariableFiles`...) read it in the login directory: they work when this directory is the device
+MD:. The text of the error messages of the controller can also differ.
 
 ### CGTP (web server of the controller)
 
@@ -488,11 +542,17 @@ The planner also creates splines (`MoveSpline()`, `MoveJointSpline()`), shapes (
 
 Tutorial: [underautomation.com/fanuc/documentation/telnet-enable-on-robot](https://underautomation.com/fanuc/documentation/telnet-enable-on-robot)
 
-### FTP
+### FTP and SFTP
+
+FTP:
 
 1. Go to `SETUP > Host Comm > FTP`.
 2. Set a user and a password.
 3. Do a cold start.
+
+SFTP, on the R-50iA with the system software V10.10P/24 or later: the option "SFTP Server" (S612) must
+be installed, and the server and a user account with a password configured on the controller. The steps
+are in the FANUC documentation of the option. The server listens on TCP port 22.
 
 ### SNPX
 
@@ -530,7 +590,7 @@ the [license page](https://underautomation.com/fanuc/documentation/license) of t
 
 - **Operating systems:** Windows, Linux, macOS.
 - **No native dependency.** The .NET Standard targets depend on the NuGet package `System.Text.Encoding.CodePages`.
-- **Controllers:** R-J3iB, R-30iA, R-30iB, R-50iA, and ROBOGUIDE.
+- **Controllers:** R-J3iB, R-30iA, R-30iB, R-30iB Plus, R-50iA, and ROBOGUIDE.
 
 ## License
 
